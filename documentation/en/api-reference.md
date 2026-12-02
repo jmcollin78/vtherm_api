@@ -445,11 +445,11 @@ measurement source or a future core-backed observation contract.
 Optional, runtime-checkable extension of `InterfaceThermostatRuntime`, exported
 from `vtherm_api` and `vtherm_api.interfaces`.
 
-| Property                      | Type            | Description                                          |
-| ----------------------------- | --------------- | ---------------------------------------------------- |
-| `requested_target_temperature`| `float \| None` | Target temperature requested, before feature overrides |
-| `requested_preset`            | `str \| None`   | Preset requested, before feature overrides           |
-| `intention_revision`          | `int`           | Revision of the requested state                      |
+| Property                       | Type            | Description                                            |
+| ------------------------------ | --------------- | ------------------------------------------------------ |
+| `requested_target_temperature` | `float \| None` | Target temperature requested, before feature overrides |
+| `requested_preset`             | `str \| None`   | Preset requested, before feature overrides             |
+| `intention_revision`           | `int`           | Revision of the requested state                        |
 
 `intention_revision` increases each time the requested state changes, including
 through a demand submitted with `async_request_external_demand`. A plugin compares
@@ -466,9 +466,9 @@ InterfaceThermostatRuntime)`. Test the capability with `isinstance`.
 Optional, runtime-checkable extension of `InterfaceThermostatRuntime`, exported
 from `vtherm_api` and `vtherm_api.interfaces`.
 
-| Property                 | Type                                        | Description                    |
-| ------------------------ | ------------------------------------------- | ------------------------------ |
-| `underlying_diagnostics` | `tuple[UnderlyingDiagnosticState, ...]`     | Public facts about each underlying |
+| Property                 | Type                                    | Description                        |
+| ------------------------ | --------------------------------------- | ---------------------------------- |
+| `underlying_diagnostics` | `tuple[UnderlyingDiagnosticState, ...]` | Public facts about each underlying |
 
 `UnderlyingDiagnosticState` carries `entity_id`, `commanded_hvac_mode`,
 `observed_hvac_mode`, `observed_target_temperature`, `last_sent_temperature`,
@@ -776,39 +776,39 @@ Entry-side contract for a plugin that watches the underlying climates of an `ove
 
 ### Protocol
 
-| Member                          | Signature                                        | Description                          |
-| ------------------------------- | ------------------------------------------------ | ------------------------------------ |
-| `async_on_underlying_observed`  | `async (UnderlyingObservation) -> None`          | Receive one changed attribute        |
+| Member                         | Signature                               | Description                   |
+| ------------------------------ | --------------------------------------- | ----------------------------- |
+| `async_on_underlying_observed` | `async (UnderlyingObservation) -> None` | Receive one changed attribute |
 
 ### `UnderlyingObservationKind`
 
-| Value                | Meaning                             |
-| -------------------- | ----------------------------------- |
-| `hvac_mode`          | The delivered HVAC mode changed     |
-| `target_temperature` | The delivered setpoint changed      |
-| `hvac_action`        | The reported action changed         |
-| `fan_mode`           | The reported fan mode changed       |
-| `availability`       | The device became available or not  |
-| `removed`            | The underlying climate disappeared  |
+| Value                | Meaning                            |
+| -------------------- | ---------------------------------- |
+| `hvac_mode`          | The delivered HVAC mode changed    |
+| `target_temperature` | The delivered setpoint changed     |
+| `hvac_action`        | The reported action changed        |
+| `fan_mode`           | The reported fan mode changed      |
+| `availability`       | The device became available or not |
+| `removed`            | The underlying climate disappeared |
 
 ### `UnderlyingObservation` fields, in order
 
-| Field                         | Type                          | Description                                                    |
-| ----------------------------- | ----------------------------- | -------------------------------------------------------------- |
-| `climate_entity_id`           | `str`                         | Underlying climate that changed                                 |
-| `kind`                        | `UnderlyingObservationKind`   | Which attribute changed                                         |
-| `old_value`                   | `str \| float \| None`        | Previous delivered value                                        |
-| `new_value`                   | `str \| float \| None`        | New delivered value                                             |
-| `observed_hvac_mode`          | `str \| None`                 | Mode context of the change                                      |
-| `observed_target_temperature` | `float \| None`               | Usable delivered setpoint, `None` when out of `min_temp..max_temp` |
-| `target_temperature_step`     | `float \| None`               | Setpoint step of the underlying                                 |
-| `min_temp`                    | `float \| None`               | Lower bound of the thermostat                                   |
-| `max_temp`                    | `float \| None`               | Upper bound of the thermostat                                   |
-| `last_sent_temperature`       | `float \| None`               | Setpoint last sent by the core, the echo reference              |
-| `last_off_sent_at`            | `datetime \| None`            | Last time the core sent `off`, for a plugin-side post-OFF delay |
-| `is_initialized`              | `bool`                        | True once the core received a live state                        |
-| `intention_revision`          | `int`                         | Revision of the requested state, to compare with the runtime    |
-| `monotonic`                   | `float`                       | Observation time on the monotonic clock                         |
+| Field                         | Type                        | Description                                                        |
+| ----------------------------- | --------------------------- | ------------------------------------------------------------------ |
+| `climate_entity_id`           | `str`                       | Underlying climate that changed                                    |
+| `kind`                        | `UnderlyingObservationKind` | Which attribute changed                                            |
+| `old_value`                   | `str \| float \| None`      | Previous delivered value                                           |
+| `new_value`                   | `str \| float \| None`      | New delivered value                                                |
+| `observed_hvac_mode`          | `str \| None`               | Mode context of the change                                         |
+| `observed_target_temperature` | `float \| None`             | Usable delivered setpoint, `None` when out of `min_temp..max_temp` |
+| `target_temperature_step`     | `float \| None`             | Setpoint step of the underlying                                    |
+| `min_temp`                    | `float \| None`             | Lower bound of the thermostat                                      |
+| `max_temp`                    | `float \| None`             | Upper bound of the thermostat                                      |
+| `last_sent_temperature`       | `float \| None`             | Setpoint last sent by the core, the echo reference                 |
+| `last_off_sent_at`            | `datetime \| None`          | Last time the core sent `off`, for a plugin-side post-OFF delay    |
+| `is_initialized`              | `bool`                      | True once the core received a live state                           |
+| `intention_revision`          | `int`                       | Revision of the requested state, to compare with the runtime       |
+| `monotonic`                   | `float`                     | Observation time on the monotonic clock                            |
 
 ### Rules
 
@@ -832,59 +832,59 @@ Submit a mode or a setpoint with the semantics of a manual gesture, and report t
 
 ### Protocols
 
-| Protocol                            | Member                              | Side   |
-| ----------------------------------- | ----------------------------------- | ------ |
-| `InterfaceExternalDemandRuntime`    | `async_request_external_demand`     | Core   |
-| `InterfaceUnderlyingCommandSentHook`| `async_on_underlying_command_sent`  | Plugin |
+| Protocol                             | Member                             | Side   |
+| ------------------------------------ | ---------------------------------- | ------ |
+| `InterfaceExternalDemandRuntime`     | `async_request_external_demand`    | Core   |
+| `InterfaceUnderlyingCommandSentHook` | `async_on_underlying_command_sent` | Plugin |
 
 Both take a single argument and return nothing (`async_request_external_demand` returns an `ExternalDemandResult`).
 
 ### `ExternalDemandStatus`
 
-| Value         | Meaning                                                     |
-| ------------- | ----------------------------------------------------------- |
-| `applied`     | The demand changed the requested state                      |
-| `unchanged`   | The demand matched the state already in place               |
-| `refused`     | Lock, unoffered mode, or value out of bounds                |
-| `stale`       | `expected_revision` was already superseded                  |
-| `not_ready`   | The thermostat is not ready to accept a demand              |
+| Value       | Meaning                                        |
+| ----------- | ---------------------------------------------- |
+| `applied`   | The demand changed the requested state         |
+| `unchanged` | The demand matched the state already in place  |
+| `refused`   | Lock, unoffered mode, or value out of bounds   |
+| `stale`     | `expected_revision` was already superseded     |
+| `not_ready` | The thermostat is not ready to accept a demand |
 
 ### `ExternalDemand` fields, in order
 
-| Field                  | Type              | Default | Description                                          |
-| ---------------------- | ----------------- | ------- | ---------------------------------------------------- |
-| `origin`               | `str`             | —       | Becomes the `command_cause` of the derived commands   |
-| `hvac_mode`            | `str \| None`     | `None`  | Requested mode                                       |
-| `target_temperature`   | `float \| None`   | `None`  | Requested setpoint                                   |
-| `as_manual_gesture`    | `bool`            | `True`  | Apply the manual-gesture preset semantics            |
-| `echo_of_device_state` | `bool`            | `False` | Record the value as an already-sent reference        |
-| `expected_revision`    | `int \| None`     | `None`  | Abandon the demand if the revision moved on          |
-| `monotonic`            | `float \| None`   | `None`  | Demand time on the monotonic clock                   |
+| Field                  | Type            | Default | Description                                         |
+| ---------------------- | --------------- | ------- | --------------------------------------------------- |
+| `origin`               | `str`           | —       | Becomes the `command_cause` of the derived commands |
+| `hvac_mode`            | `str \| None`   | `None`  | Requested mode                                      |
+| `target_temperature`   | `float \| None` | `None`  | Requested setpoint                                  |
+| `as_manual_gesture`    | `bool`          | `True`  | Apply the manual-gesture preset semantics           |
+| `echo_of_device_state` | `bool`          | `False` | Record the value as an already-sent reference       |
+| `expected_revision`    | `int \| None`   | `None`  | Abandon the demand if the revision moved on         |
+| `monotonic`            | `float \| None` | `None`  | Demand time on the monotonic clock                  |
 
 ### `ExternalDemandResult` fields, in order
 
-| Field                       | Type                   | Description                        |
-| --------------------------- | ---------------------- | ---------------------------------- |
-| `status`                    | `ExternalDemandStatus` | Outcome                            |
-| `reason`                    | `str`                  | Human-readable justification       |
-| `adopted_hvac_mode`         | `str \| None`          | Mode the core adopted              |
-| `adopted_target_temperature`| `float \| None`        | Setpoint the core adopted          |
-| `intention_revision`        | `int`                  | Revision after the demand          |
-| `demand_id`                 | `str \| None`          | Opaque token, reused in the report |
+| Field                        | Type                   | Description                        |
+| ---------------------------- | ---------------------- | ---------------------------------- |
+| `status`                     | `ExternalDemandStatus` | Outcome                            |
+| `reason`                     | `str`                  | Human-readable justification       |
+| `adopted_hvac_mode`          | `str \| None`          | Mode the core adopted              |
+| `adopted_target_temperature` | `float \| None`        | Setpoint the core adopted          |
+| `intention_revision`         | `int`                  | Revision after the demand          |
+| `demand_id`                  | `str \| None`          | Opaque token, reused in the report |
 
 ### `UnderlyingCommandReport` fields, in order
 
-| Field                | Type                       | Description                                          |
-| -------------------- | -------------------------- | ---------------------------------------------------- |
-| `climate_entity_id`  | `str`                      | Target of the derived command                        |
-| `kind`               | `UnderlyingCommandKind`    | `hvac_mode` or `target_temperature`                  |
-| `hvac_mode`          | `str \| None`              | Mode of the command                                  |
-| `target_temperature` | `float \| None`            | Setpoint of the command                              |
-| `origin`             | `str`                      | Origin carried by the demand                          |
+| Field                | Type                       | Description                                             |
+| -------------------- | -------------------------- | ------------------------------------------------------- |
+| `climate_entity_id`  | `str`                      | Target of the derived command                           |
+| `kind`               | `UnderlyingCommandKind`    | `hvac_mode` or `target_temperature`                     |
+| `hvac_mode`          | `str \| None`              | Mode of the command                                     |
+| `target_temperature` | `float \| None`            | Setpoint of the command                                 |
+| `origin`             | `str`                      | Origin carried by the demand                            |
 | `outcome`            | `UnderlyingCommandOutcome` | `sent`, `already_in_place`, `blocked`, `shed`, `failed` |
-| `is_deferred`        | `bool`                     | True for a delayed resend of the core                |
-| `demand_id`          | `str \| None`              | Token of the demand this command comes from          |
-| `monotonic`          | `float`                    | Report time on the monotonic clock                   |
+| `is_deferred`        | `bool`                     | True for a delayed resend of the core                   |
+| `demand_id`          | `str \| None`              | Token of the demand this command comes from             |
+| `monotonic`          | `float`                    | Report time on the monotonic clock                      |
 
 ### Rules
 
@@ -909,39 +909,39 @@ Tell a feature manager that a command was received by the thermostat, and where 
 
 ### Protocol
 
-| Member                    | Signature                       | Description            |
-| ------------------------- | ------------------------------- | ---------------------- |
+| Member                      | Signature                             | Description         |
+| --------------------------- | ------------------------------------- | ------------------- |
 | `async_on_external_command` | `async (ExternalCommandInfo) -> None` | Receive the command |
 
 ### `ExternalCommandKind`
 
-| Value                 | Meaning                          |
-| --------------------- | -------------------------------- |
-| `hvac_mode`           | HVAC mode request                |
-| `temperature`         | Setpoint request                 |
-| `preset`              | Preset request                   |
-| `fan_mode`            | Fan mode request                 |
-| `humidity`            | Humidity request                 |
-| `timed_preset`        | Timed-preset request             |
-| `preset_temperature`  | Preset temperature request       |
-| `recalibration`       | Recalibration request            |
+| Value                | Meaning                    |
+| -------------------- | -------------------------- |
+| `hvac_mode`          | HVAC mode request          |
+| `temperature`        | Setpoint request           |
+| `preset`             | Preset request             |
+| `fan_mode`           | Fan mode request           |
+| `humidity`           | Humidity request           |
+| `timed_preset`       | Timed-preset request       |
+| `preset_temperature` | Preset temperature request |
+| `recalibration`      | Recalibration request      |
 
 ### `ExternalCommandSource`
 
-| Value      | Meaning                                    |
-| ---------- | ------------------------------------------ |
-| `user`     | A user gesture                             |
-| `internal` | An internal write of the core              |
+| Value      | Meaning                       |
+| ---------- | ----------------------------- |
+| `user`     | A user gesture                |
+| `internal` | An internal write of the core |
 
 ### `ExternalCommandInfo` fields, in order
 
-| Field                | Type                   | Description                            |
-| -------------------- | ---------------------- | -------------------------------------- |
-| `kind`               | `ExternalCommandKind`  | Which command was received             |
-| `source`             | `ExternalCommandSource`| `user` or `internal`                   |
-| `origin`             | `str \| None`          | Origin of the command, `None` if none  |
-| `intention_revision` | `int`                  | Revision after the command             |
-| `monotonic`          | `float`                | Command time on the monotonic clock    |
+| Field                | Type                    | Description                           |
+| -------------------- | ----------------------- | ------------------------------------- |
+| `kind`               | `ExternalCommandKind`   | Which command was received            |
+| `source`             | `ExternalCommandSource` | `user` or `internal`                  |
+| `origin`             | `str \| None`           | Origin of the command, `None` if none |
+| `intention_revision` | `int`                   | Revision after the command            |
+| `monotonic`          | `float`                 | Command time on the monotonic clock   |
 
 ### Rules
 
@@ -960,10 +960,10 @@ Suspend the processing of a timed-preset expiration while a plugin debounces a v
 
 ### Protocol
 
-| Member                            | Signature                                   | Description             |
-| --------------------------------- | ------------------------------------------- | ----------------------- |
+| Member                            | Signature                                         | Description              |
+| --------------------------------- | ------------------------------------------------- | ------------------------ |
 | `async_hold_preset_expiration`    | `async (origin: str, max_hold_sec: float) -> str` | Take a hold, get a token |
-| `async_release_preset_expiration` | `async (token: str) -> None`                | Release a hold          |
+| `async_release_preset_expiration` | `async (token: str) -> None`                      | Release a hold           |
 
 ### Rules
 

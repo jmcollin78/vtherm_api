@@ -406,8 +406,8 @@ cœur sur ce point précis.
 | 2     | `external_demand.py` : demande, résultat, rapport de commande, deux protocoles                                                                                                                      |
 | 3     | `external_command.py` : énumération, dataclass, protocole                                                                                                                                           |
 | 4     | `timed_preset.py` : protocole de hold                                                                                                                                                               |
-| 5     | `interfaces.py` : `UnderlyingDiagnosticState`, `InterfaceVariationRuntime`, `InterfaceUnderlyingDiagnosticsRuntime` — protocole de base inchangé |
-| 6     | `__init__.py` : exports et `__version__ = "0.14.1"`
+| 5     | `interfaces.py` : `UnderlyingDiagnosticState`, `InterfaceVariationRuntime`, `InterfaceUnderlyingDiagnosticsRuntime` — protocole de base inchangé                                                    |
+| 6     | `__init__.py` : exports et `__version__ = "0.14.1"`                                                                                                                                                 |
 | 7     | Tests : `test_underlying_observation.py`, `test_external_demand.py`, `test_external_command.py`, `test_timed_preset_hold.py` ; mise à jour de `test_backward_compatibility.py` et `test_package.py` |
 | 8     | Documentation : sections dans `documentation/en/api-reference.md`, liste des contrats dans `README.md`                                                                                              |
 
