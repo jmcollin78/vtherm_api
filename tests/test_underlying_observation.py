@@ -14,6 +14,8 @@ from src import vtherm_api
 from src.vtherm_api.interfaces import (
     InterfaceFeatureManager,
     InterfaceThermostatRuntime,
+    InterfaceUnderlyingDiagnosticsRuntime,
+    InterfaceVariationRuntime,
 )
 from src.vtherm_api.underlying_observation import (
     InterfaceUnderlyingObservationHook,
@@ -163,8 +165,17 @@ def test_hook_is_awaitable() -> None:
 
 
 def test_runtime_protocol_exposes_the_observation_facts() -> None:
-    members = set(InterfaceThermostatRuntime.__protocol_attrs__)
-    assert "underlying_diagnostics" in members
-    assert "requested_target_temperature" in members
-    assert "requested_preset" in members
-    assert "intention_revision" in members
+    """The observation facts sit on dedicated capabilities, not on the base runtime.
+
+    Keeping them off ``InterfaceThermostatRuntime`` is what lets a core that does
+    not implement them yet stay an ``InterfaceThermostatRuntime``.
+    """
+    base = set(InterfaceThermostatRuntime.__protocol_attrs__)
+    for name in ("underlying_diagnostics", "requested_target_temperature", "requested_preset", "intention_revision"):
+        assert name not in base
+
+    variation = set(InterfaceVariationRuntime.__protocol_attrs__)
+    assert {"requested_target_temperature", "requested_preset", "intention_revision"} <= variation
+
+    diagnostics = set(InterfaceUnderlyingDiagnosticsRuntime.__protocol_attrs__)
+    assert "underlying_diagnostics" in diagnostics

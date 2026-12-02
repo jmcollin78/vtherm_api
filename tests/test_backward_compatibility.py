@@ -78,6 +78,11 @@ API_0_14_RUNTIME_ADDITIONS = {
     "underlying_diagnostics",
 }
 
+API_0_14_CAPABILITIES = {
+    "InterfaceUnderlyingDiagnosticsRuntime": {"underlying_diagnostics"},
+    "InterfaceVariationRuntime": {"intention_revision", "requested_preset", "requested_target_temperature"},
+}
+
 API_0_14_EXPORTS = {
     "ExternalCommandInfo",
     "ExternalCommandKind",
@@ -90,6 +95,8 @@ API_0_14_EXPORTS = {
     "InterfacePresetExpirationHold",
     "InterfaceUnderlyingCommandSentHook",
     "InterfaceUnderlyingObservationHook",
+    "InterfaceUnderlyingDiagnosticsRuntime",
+    "InterfaceVariationRuntime",
     "UnderlyingCommandKind",
     "UnderlyingCommandOutcome",
     "UnderlyingCommandReport",
@@ -177,13 +184,25 @@ def test_0_6_import_paths_are_unchanged() -> None:
     assert vtherm_api.VThermAPI is VThermAPI
 
 
-def test_existing_protocols_keep_their_0_6_members_with_0_14_runtime_additions() -> None:
+def test_existing_protocols_keep_their_0_6_members_with_0_13_runtime_additions() -> None:
+    """The base runtime gained nothing in 0.14.0.
+
+    The 0.14.0 members live on dedicated capabilities, so a core that only
+    implements the base protocol keeps satisfying ``isinstance``.
+    """
     for protocol, members in API_0_6_PROTOCOL_MEMBERS.items():
-        if protocol is InterfaceThermostatRuntime:
-            additions = API_0_13_RUNTIME_ADDITIONS | API_0_14_RUNTIME_ADDITIONS
-        else:
-            additions = set()
+        additions = API_0_13_RUNTIME_ADDITIONS if protocol is InterfaceThermostatRuntime else set()
         assert set(protocol.__protocol_attrs__) == members | additions, protocol.__name__
+
+
+def test_0_14_capabilities_are_separate_from_the_base_runtime() -> None:
+    """Each 0.14.0 capability exposes only its own members and leaves the base runtime intact."""
+    base = set(InterfaceThermostatRuntime.__protocol_attrs__)
+    for name, members in API_0_14_CAPABILITIES.items():
+        protocol = getattr(interfaces, name)
+        assert set(protocol.__protocol_attrs__) == base | members, name
+        assert members.isdisjoint(base), name
+    assert set().union(*API_0_14_CAPABILITIES.values()).isdisjoint(base)
 
 
 def test_0_14_exports_are_available() -> None:
@@ -195,7 +214,10 @@ def test_0_14_exports_are_available() -> None:
 def test_0_14_contracts_are_optional_and_additive() -> None:
     """The new protocols are separate objects; no plugin-side protocol gained a member."""
     from src.vtherm_api.external_command import InterfaceExternalCommandHook
-    from src.vtherm_api.external_demand import InterfaceExternalDemandRuntime, InterfaceUnderlyingCommandSentHook
+    from src.vtherm_api.external_demand import (
+        InterfaceExternalDemandRuntime,
+        InterfaceUnderlyingCommandSentHook,
+    )
     from src.vtherm_api.timed_preset import InterfacePresetExpirationHold
     from src.vtherm_api.underlying_observation import InterfaceUnderlyingObservationHook
 

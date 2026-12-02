@@ -440,6 +440,46 @@ transport latency. Do not use timestamp changes alone to trigger observer
 assimilation or learning. A plugin needing those guarantees still needs a separate
 measurement source or a future core-backed observation contract.
 
+### InterfaceVariationRuntime
+
+Optional, runtime-checkable extension of `InterfaceThermostatRuntime`, exported
+from `vtherm_api` and `vtherm_api.interfaces`.
+
+| Property                      | Type            | Description                                          |
+| ----------------------------- | --------------- | ---------------------------------------------------- |
+| `requested_target_temperature`| `float \| None` | Target temperature requested, before feature overrides |
+| `requested_preset`            | `str \| None`   | Preset requested, before feature overrides           |
+| `intention_revision`          | `int`           | Revision of the requested state                      |
+
+`intention_revision` increases each time the requested state changes, including
+through a demand submitted with `async_request_external_demand`. A plugin compares
+it with the revision carried by an observation to ignore an observation older
+than the intention it already knows.
+
+These members describe what the user asked for, before feature managers override
+it. They are deliberately kept out of the base runtime protocol: a core that does
+not implement them yet keeps satisfying `isinstance(thermostat,
+InterfaceThermostatRuntime)`. Test the capability with `isinstance`.
+
+### InterfaceUnderlyingDiagnosticsRuntime
+
+Optional, runtime-checkable extension of `InterfaceThermostatRuntime`, exported
+from `vtherm_api` and `vtherm_api.interfaces`.
+
+| Property                 | Type                                        | Description                    |
+| ------------------------ | ------------------------------------------- | ------------------------------ |
+| `underlying_diagnostics` | `tuple[UnderlyingDiagnosticState, ...]`     | Public facts about each underlying |
+
+`UnderlyingDiagnosticState` carries `entity_id`, `commanded_hvac_mode`,
+`observed_hvac_mode`, `observed_target_temperature`, `last_sent_temperature`,
+`last_off_sent_at`, `target_temperature_step`, `min_temp`, `max_temp`,
+`is_initialized` and `is_available`, in that order.
+
+The core keeps ownership of the underlying objects; this view carries copied
+facts only, and a plugin reads them without ever writing them. A thermostat
+without an underlying climate returns an empty tuple. This view does not replace
+`valve_diagnostics`, which stays dedicated to valve regulation.
+
 ### InterfacePropAlgorithmHandler
 
 Lifecycle contract for one proportional algorithm handler instance.
@@ -685,7 +725,6 @@ Rules:
 - Returning `None` or an empty decision leaves the value unchanged.
 - `opening_degree=X` makes X the value proposed to the next manager. X can be a float: the core rounds it to an integer and clamps it to `0..max_opening_degree`.
 - `handled=True` means the plugin writes the valve itself. The chain stops and the core writes neither the opening nor the closing degree. `opening_degree`, when given, is the value the valve will end at, otherwise it is the proposed value. The plugin is then responsible for the closing degree too: the core does not check nor repair it after such a write.
-- After the chain, the final value becomes the last value sent to the underlying. When the core writes and there is a closing degree entity, it writes `100` minus the final value, like the closing degree it computes.
 - `settle_sec` is the time the core waits after the decision before it repairs the valve. It is taken into account with or without `handled`. When several managers give one, the largest is kept. `None` keeps the resend delay of the core. A negative or non-finite value is ignored. There is no upper bound: announce the real duration of the sequence, not a larger one, or a drifted valve stays unrepaired for that long.
 - A repair goes through this method again, with the cause `REPAIR`.
 - `async_after_valve_command` is called in all cases, with the final value. `ValveCommand.requested_opening_degree` is the value of the core when the final value differs from it, otherwise `None`. `ValveCommand.written_by_plugin` is `True` when a plugin wrote the valve.
@@ -726,6 +765,214 @@ Rules:
 - The values are in the unit and the direction of the device. A device with an inverted sign receives `current_offset` as it is, and has all the data to compute the offset again.
 - The core clamps the result to `min_offset..max_offset`, rounds it to `step`, and writes it only if it differs from `current_offset`.
 - An exception or an invalid value is logged, and the core goes on with the value it had before that manager.
+
+---
+
+## Underlying observation
+
+**Module**: `vtherm_api.underlying_observation`
+
+Entry-side contract for a plugin that watches the underlying climates of an `over_climate` thermostat.
+
+### Protocol
+
+| Member                          | Signature                                        | Description                          |
+| ------------------------------- | ------------------------------------------------ | ------------------------------------ |
+| `async_on_underlying_observed`  | `async (UnderlyingObservation) -> None`          | Receive one changed attribute        |
+
+### `UnderlyingObservationKind`
+
+| Value                | Meaning                             |
+| -------------------- | ----------------------------------- |
+| `hvac_mode`          | The delivered HVAC mode changed     |
+| `target_temperature` | The delivered setpoint changed      |
+| `hvac_action`        | The reported action changed         |
+| `fan_mode`           | The reported fan mode changed       |
+| `availability`       | The device became available or not  |
+| `removed`            | The underlying climate disappeared  |
+
+### `UnderlyingObservation` fields, in order
+
+| Field                         | Type                          | Description                                                    |
+| ----------------------------- | ----------------------------- | -------------------------------------------------------------- |
+| `climate_entity_id`           | `str`                         | Underlying climate that changed                                 |
+| `kind`                        | `UnderlyingObservationKind`   | Which attribute changed                                         |
+| `old_value`                   | `str \| float \| None`        | Previous delivered value                                        |
+| `new_value`                   | `str \| float \| None`        | New delivered value                                             |
+| `observed_hvac_mode`          | `str \| None`                 | Mode context of the change                                      |
+| `observed_target_temperature` | `float \| None`               | Usable delivered setpoint, `None` when out of `min_temp..max_temp` |
+| `target_temperature_step`     | `float \| None`               | Setpoint step of the underlying                                 |
+| `min_temp`                    | `float \| None`               | Lower bound of the thermostat                                   |
+| `max_temp`                    | `float \| None`               | Upper bound of the thermostat                                   |
+| `last_sent_temperature`       | `float \| None`               | Setpoint last sent by the core, the echo reference              |
+| `last_off_sent_at`            | `datetime \| None`            | Last time the core sent `off`, for a plugin-side post-OFF delay |
+| `is_initialized`              | `bool`                        | True once the core received a live state                        |
+| `intention_revision`          | `int`                         | Revision of the requested state, to compare with the runtime    |
+| `monotonic`                   | `float`                       | Observation time on the monotonic clock                         |
+
+### Rules
+
+- The call is a notification only. It never authorizes or refuses anything.
+- One call carries one changed attribute. `observed_hvac_mode` and `observed_target_temperature` give the context of that change.
+- The hook is called on the configured managers of an `over_climate` thermostat that has at least one underlying climate.
+- It is called after the core updated its state cache, and never during initialization nor on a restored state.
+- It is always called on `removed` and `availability`, so that a plugin can invalidate its candidates.
+- `old_value` and `new_value` carry the value **delivered by the device**, before the core filters it. A setpoint outside the bounds arrives with `observed_target_temperature=None`, but the observation is still emitted.
+- `last_sent_temperature` is the reference an echo is compared with. A plugin never writes the core cache.
+- `intention_revision` is comparable with the runtime revision: an observation older than the intention the plugin already knows is ignored.
+- An unknown `kind` must be ignored, not raised.
+
+---
+
+## External demand and induced commands
+
+**Module**: `vtherm_api.external_demand`
+
+Submit a mode or a setpoint with the semantics of a manual gesture, and report the commands the core derives from it.
+
+### Protocols
+
+| Protocol                            | Member                              | Side   |
+| ----------------------------------- | ----------------------------------- | ------ |
+| `InterfaceExternalDemandRuntime`    | `async_request_external_demand`     | Core   |
+| `InterfaceUnderlyingCommandSentHook`| `async_on_underlying_command_sent`  | Plugin |
+
+Both take a single argument and return nothing (`async_request_external_demand` returns an `ExternalDemandResult`).
+
+### `ExternalDemandStatus`
+
+| Value         | Meaning                                                     |
+| ------------- | ----------------------------------------------------------- |
+| `applied`     | The demand changed the requested state                      |
+| `unchanged`   | The demand matched the state already in place               |
+| `refused`     | Lock, unoffered mode, or value out of bounds                |
+| `stale`       | `expected_revision` was already superseded                  |
+| `not_ready`   | The thermostat is not ready to accept a demand              |
+
+### `ExternalDemand` fields, in order
+
+| Field                  | Type              | Default | Description                                          |
+| ---------------------- | ----------------- | ------- | ---------------------------------------------------- |
+| `origin`               | `str`             | —       | Becomes the `command_cause` of the derived commands   |
+| `hvac_mode`            | `str \| None`     | `None`  | Requested mode                                       |
+| `target_temperature`   | `float \| None`   | `None`  | Requested setpoint                                   |
+| `as_manual_gesture`    | `bool`            | `True`  | Apply the manual-gesture preset semantics            |
+| `echo_of_device_state` | `bool`            | `False` | Record the value as an already-sent reference        |
+| `expected_revision`    | `int \| None`     | `None`  | Abandon the demand if the revision moved on          |
+| `monotonic`            | `float \| None`   | `None`  | Demand time on the monotonic clock                   |
+
+### `ExternalDemandResult` fields, in order
+
+| Field                       | Type                   | Description                        |
+| --------------------------- | ---------------------- | ---------------------------------- |
+| `status`                    | `ExternalDemandStatus` | Outcome                            |
+| `reason`                    | `str`                  | Human-readable justification       |
+| `adopted_hvac_mode`         | `str \| None`          | Mode the core adopted              |
+| `adopted_target_temperature`| `float \| None`        | Setpoint the core adopted          |
+| `intention_revision`        | `int`                  | Revision after the demand          |
+| `demand_id`                 | `str \| None`          | Opaque token, reused in the report |
+
+### `UnderlyingCommandReport` fields, in order
+
+| Field                | Type                       | Description                                          |
+| -------------------- | -------------------------- | ---------------------------------------------------- |
+| `climate_entity_id`  | `str`                      | Target of the derived command                        |
+| `kind`               | `UnderlyingCommandKind`    | `hvac_mode` or `target_temperature`                  |
+| `hvac_mode`          | `str \| None`              | Mode of the command                                  |
+| `target_temperature` | `float \| None`            | Setpoint of the command                              |
+| `origin`             | `str`                      | Origin carried by the demand                          |
+| `outcome`            | `UnderlyingCommandOutcome` | `sent`, `already_in_place`, `blocked`, `shed`, `failed` |
+| `is_deferred`        | `bool`                     | True for a delayed resend of the core                |
+| `demand_id`          | `str \| None`              | Token of the demand this command comes from          |
+| `monotonic`          | `float`                    | Report time on the monotonic clock                   |
+
+### Rules
+
+- `origin` becomes the `command_cause` of the derived commands. The core knows no named value: only "non-null origin = induced command" matters.
+- `as_manual_gesture=True` applies the existing manual-gesture semantics: preset override with a return if a duration is configured, otherwise the `none` preset, and cancellation of the timed preset without restoring its former request.
+- `echo_of_device_state=True` makes the core record the value in its send reference. This is the contractual substitute for the private `mark_temperature_as_sent`: a plugin never writes that cache.
+- `expected_revision` lets a plugin abandon an obsolete adoption; a superseded revision returns `stale` and changes nothing.
+- `refused` covers the lock, a mode the thermostat does not offer, and a value out of bounds. `not_ready` is distinct.
+- `demand_id` is an opaque token carried into the report, so a plugin correlates its own induced commands.
+- The report is called **once per attempt** that carries a non-null `origin`, and for `sent` it arrives **after** the `climate.*` call returns. Counting is therefore post-hoc: the plugin learns the send after it happened.
+- The report is also called for the attempts that sent nothing (`blocked`, `shed`, `already_in_place`, `failed`), so a plugin distinguishes an admitted attempt from an absence of send.
+- `is_deferred=True` marks the delayed resends of the core, which must not be confused with an immediate send.
+- Ordinary thermostat commands (`origin=None`) produce no report: a plugin cap never applies to normal regulation.
+
+---
+
+## External command
+
+**Module**: `vtherm_api.external_command`
+
+Tell a feature manager that a command was received by the thermostat, and where it came from.
+
+### Protocol
+
+| Member                    | Signature                       | Description            |
+| ------------------------- | ------------------------------- | ---------------------- |
+| `async_on_external_command` | `async (ExternalCommandInfo) -> None` | Receive the command |
+
+### `ExternalCommandKind`
+
+| Value                 | Meaning                          |
+| --------------------- | -------------------------------- |
+| `hvac_mode`           | HVAC mode request                |
+| `temperature`         | Setpoint request                 |
+| `preset`              | Preset request                   |
+| `fan_mode`            | Fan mode request                 |
+| `humidity`            | Humidity request                 |
+| `timed_preset`        | Timed-preset request             |
+| `preset_temperature`  | Preset temperature request       |
+| `recalibration`       | Recalibration request            |
+
+### `ExternalCommandSource`
+
+| Value      | Meaning                                    |
+| ---------- | ------------------------------------------ |
+| `user`     | A user gesture                             |
+| `internal` | An internal write of the core              |
+
+### `ExternalCommandInfo` fields, in order
+
+| Field                | Type                   | Description                            |
+| -------------------- | ---------------------- | -------------------------------------- |
+| `kind`               | `ExternalCommandKind`  | Which command was received             |
+| `source`             | `ExternalCommandSource`| `user` or `internal`                   |
+| `origin`             | `str \| None`          | Origin of the command, `None` if none  |
+| `intention_revision` | `int`                  | Revision after the command             |
+| `monotonic`          | `float`                | Command time on the monotonic clock    |
+
+### Rules
+
+- The core calls this hook at each point where it currently runs its internal rearm. A plugin sees a new intention and rearms its candidates and its budget.
+- `source` tells `user` from an `internal` write of the core, so that a timed-preset resumption or a recalibration is not mistaken for a user gesture.
+- `origin` is `None` for an ordinary command, which lets a plugin ignore the induced commands it already knows about.
+- An unknown `kind` must be ignored.
+
+---
+
+## Timed-preset expiration hold
+
+**Module**: `vtherm_api.timed_preset`
+
+Suspend the processing of a timed-preset expiration while a plugin debounces a value.
+
+### Protocol
+
+| Member                            | Signature                                   | Description             |
+| --------------------------------- | ------------------------------------------- | ----------------------- |
+| `async_hold_preset_expiration`    | `async (origin: str, max_hold_sec: float) -> str` | Take a hold, get a token |
+| `async_release_preset_expiration` | `async (token: str) -> None`                | Release a hold          |
+
+### Rules
+
+- The hold **does not** move the end date of the preset. It only suspends the processing of its expiration.
+- `max_hold_sec` is a request, which the core bounds with its own limit.
+- The core releases the hold by itself at the bound at the latest, on a change of intention revision, and when the thermostat unloads.
+- Two holds taken on the same `origin` yield two distinct tokens.
+- `async_release_preset_expiration` is idempotent and accepts an unknown token without raising.
+- Releasing the last hold re-processes an expiration that elapsed during the hold, rather than discarding it.
 
 ---
 

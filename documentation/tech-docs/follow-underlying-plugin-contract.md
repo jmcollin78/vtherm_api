@@ -276,8 +276,8 @@ Règles portées par le cœur :
 
 ### 3.6 Extensions runtime
 
-Ajouts à `InterfaceThermostatRuntime` (extension du contrat fourni par le cœur,
-autorisée en version mineure) :
+Deux protocoles optionnels, détectés par `isinstance`, plutôt que des membres
+ajoutés au protocole de base.
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -295,18 +295,26 @@ class UnderlyingDiagnosticState:
     is_available: bool
 
 
-@property
-def underlying_diagnostics(self) -> tuple[UnderlyingDiagnosticState, ...]: ...
+@runtime_checkable
+class InterfaceVariationRuntime(InterfaceThermostatRuntime, Protocol):
+    requested_target_temperature: float | None
+    requested_preset: str | None
+    intention_revision: int
 
-@property
-def requested_target_temperature(self) -> float | None: ...
 
-@property
-def requested_preset(self) -> str | None: ...
-
-@property
-def intention_revision(self) -> int: ...
+@runtime_checkable
+class InterfaceUnderlyingDiagnosticsRuntime(InterfaceThermostatRuntime, Protocol):
+    underlying_diagnostics: tuple[UnderlyingDiagnosticState, ...]
 ```
+
+**Correction de conception.** Ces quatre membres avaient d'abord été ajoutés au
+protocole de base. C'était une erreur : `InterfaceThermostatRuntime` est *fourni
+par le cœur* mais **testé par le plugin** avec `isinstance`. Un test du cœur
+(`test_vtherm_exposes_temperature_freshness_timestamps`) vérifie qu'une instance
+réelle satisfait le protocole ; tant que le cœur n'implémente pas les nouveaux
+membres, tout `isinstance` échoue. Le protocole de base reste donc **inchangé** et
+les ajouts vivent sur des capacités dédiées, comme les autres extensions
+optionnelles (`InterfaceTemperatureTimestampRuntime`).
 
 `underlying_diagnostics` donne les identifiants et les faits utiles sans lire
 `entry_infos` ni importer le cœur. Il ne remplace pas `valve_diagnostics`, qui
@@ -390,7 +398,7 @@ cœur sur ce point précis.
 | 2     | `external_demand.py` : demande, résultat, rapport de commande, deux protocoles                                                                                                                      |
 | 3     | `external_command.py` : énumération, dataclass, protocole                                                                                                                                           |
 | 4     | `timed_preset.py` : protocole de hold                                                                                                                                                               |
-| 5     | `interfaces.py` : `UnderlyingDiagnosticState` et les quatre propriétés runtime                                                                                                                      |
+| 5     | `interfaces.py` : `UnderlyingDiagnosticState`, `InterfaceVariationRuntime`, `InterfaceUnderlyingDiagnosticsRuntime` — protocole de base inchangé |
 | 6     | `__init__.py` : exports et `__version__ = "0.14.0"`                                                                                                                                                 |
 | 7     | Tests : `test_underlying_observation.py`, `test_external_demand.py`, `test_external_command.py`, `test_timed_preset_hold.py` ; mise à jour de `test_backward_compatibility.py` et `test_package.py` |
 | 8     | Documentation : sections dans `documentation/en/api-reference.md`, liste des contrats dans `README.md`                                                                                              |

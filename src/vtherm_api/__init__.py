@@ -1,5 +1,9 @@
 """Public package for the Versatile Thermostat API."""
 
+from .calibration_modifier import (
+    CalibrationOffsetRequest,
+    InterfaceCalibrationOffsetModifier,
+)
 from .command_receipt import (
     AppliedCommandReceipt,
     CommandAlteration,
@@ -7,19 +11,6 @@ from .command_receipt import (
     CommandReceiptKind,
     InterfaceCommandReceiptScheduler,
 )
-from .interfaces import (
-    InterfaceCycleScheduler,
-    InterfaceFeatureManager,
-    InterfaceFeatureManagerFactory,
-    InterfacePropAlgorithmFactory,
-    InterfacePropAlgorithmHandler,
-    InterfaceThermostat,
-    InterfaceThermostatRuntime,
-    InterfaceTemperatureTimestampRuntime,
-    UnderlyingDiagnosticState,
-    ValveDiagnosticState,
-)
-from .calibration_modifier import CalibrationOffsetRequest, InterfaceCalibrationOffsetModifier
 from .const import UNDERLYING_HOOK_TIMEOUT_SEC
 from .external_command import (
     ExternalCommandInfo,
@@ -38,10 +29,24 @@ from .external_demand import (
     UnderlyingCommandReport,
 )
 from .inhibition import InhibitionNotStartedError
+from .interfaces import (
+    InterfaceCycleScheduler,
+    InterfaceFeatureManager,
+    InterfaceFeatureManagerFactory,
+    InterfacePropAlgorithmFactory,
+    InterfacePropAlgorithmHandler,
+    InterfaceTemperatureTimestampRuntime,
+    InterfaceThermostat,
+    InterfaceThermostatRuntime,
+    InterfaceUnderlyingDiagnosticsRuntime,
+    InterfaceVariationRuntime,
+    UnderlyingDiagnosticState,
+    ValveDiagnosticState,
+)
 from .log_collector import (
     VThermLogEntry,
-    VThermLogHandler,
     VThermLogger,
+    VThermLogHandler,
     async_export_logs,
     get_vtherm_logger,
     write_event_log,
@@ -49,6 +54,7 @@ from .log_collector import (
 from .plugin_climate import PluginClimate
 from .setpoint_modifier import InterfaceSetpointModifier
 from .timed_preset import InterfacePresetExpirationHold
+from .ui_plugin import UiPlugin
 from .underlying_hooks import (
     InterfaceUnderlyingHvacModeHook,
     InterfaceUnderlyingPowerHook,
@@ -63,13 +69,13 @@ from .underlying_observation import (
     UnderlyingObservation,
     UnderlyingObservationKind,
 )
-from .ui_plugin import UiPlugin
 from .valve_write import InterfaceValveWriteHook, ValveWriteDecision, ValveWriteRequest
 from .vtherm_api import VThermAPI
 
 __version__ = "0.14.0"
 
 __all__ = [
+    "UNDERLYING_HOOK_TIMEOUT_SEC",
     "AppliedCommandReceipt",
     "CalibrationOffsetRequest",
     "CommandAlteration",
@@ -93,17 +99,20 @@ __all__ = [
     "InterfacePropAlgorithmFactory",
     "InterfacePropAlgorithmHandler",
     "InterfaceSetpointModifier",
+    "InterfaceTemperatureTimestampRuntime",
     "InterfaceThermostat",
     "InterfaceThermostatRuntime",
-    "InterfaceTemperatureTimestampRuntime",
     "InterfaceUnderlyingCommandSentHook",
+    "InterfaceUnderlyingDiagnosticsRuntime",
     "InterfaceUnderlyingHvacModeHook",
     "InterfaceUnderlyingObservationHook",
     "InterfaceUnderlyingPowerHook",
     "InterfaceValveCommandHook",
     "InterfaceValveWriteHook",
+    "InterfaceVariationRuntime",
+    "PluginClimate",
     "PowerCommandKind",
-    "UNDERLYING_HOOK_TIMEOUT_SEC",
+    "UiPlugin",
     "UnderlyingCommandKind",
     "UnderlyingCommandOutcome",
     "UnderlyingCommandReport",
@@ -111,19 +120,17 @@ __all__ = [
     "UnderlyingObservation",
     "UnderlyingObservationKind",
     "UnderlyingPowerCommand",
+    "VThermAPI",
+    "VThermLogEntry",
+    "VThermLogHandler",
+    "VThermLogger",
     "ValveCommand",
     "ValveCommandCause",
     "ValveDiagnosticState",
     "ValveWriteDecision",
     "ValveWriteRequest",
-    "PluginClimate",
-    "UiPlugin",
-    "VThermAPI",
-    "VThermLogEntry",
-    "VThermLogHandler",
-    "VThermLogger",
+    "__version__",
     "async_export_logs",
     "get_vtherm_logger",
     "write_event_log",
-    "__version__",
 ]
