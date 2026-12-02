@@ -101,6 +101,35 @@ class ValveDiagnosticState:
     is_active: bool | None
 
 
+@dataclass(frozen=True, slots=True)
+class UnderlyingDiagnosticState:
+    """Public facts about one underlying climate, for plugins that observe it.
+
+    These are facts the core already holds. They are not a handle on the
+    underlying object of the core: a plugin reads them and never writes them.
+    """
+
+    entity_id: str
+    commanded_hvac_mode: str | None
+    """HVAC mode the core last commanded to this underlying."""
+    observed_hvac_mode: str | None
+    """HVAC mode delivered by the device."""
+    observed_target_temperature: float | None
+    """Target temperature delivered by the device, ``None`` when unusable."""
+    last_sent_temperature: float | None
+    """Setpoint last sent by the core, or recorded as already present."""
+    last_off_sent_at: datetime | None
+    """Last time the core sent ``off`` to this underlying, ``None`` if never."""
+    target_temperature_step: float | None
+    """Setpoint step of the underlying, or of the thermostat if it publishes none."""
+    min_temp: float | None
+    max_temp: float | None
+    is_initialized: bool
+    """True once the core received a live state for this underlying."""
+    is_available: bool
+    """True when the device currently reports a usable state."""
+
+
 @runtime_checkable
 class InterfaceThermostatRuntime(Protocol):
     """Runtime view of a VTherm exposed to algorithm plugins and feature managers."""
@@ -150,6 +179,27 @@ class InterfaceThermostatRuntime(Protocol):
         ...
 
     @property
+    def requested_target_temperature(self) -> float | None:
+        """Return the requested target temperature, before feature overrides."""
+        ...
+
+    @property
+    def requested_preset(self) -> str | None:
+        """Return the requested preset, before feature overrides."""
+        ...
+
+    @property
+    def intention_revision(self) -> int:
+        """Return the revision of the requested state of the thermostat.
+
+        It increases each time the requested state changes, including through a
+        demand submitted with ``async_request_external_demand``. A plugin compares
+        it with the revision carried by an observation to ignore an observation
+        older than the intention it already knows.
+        """
+        ...
+
+    @property
     def now(self) -> datetime:
         """Return the shared cycle clock managers must use for time-based state."""
         ...
@@ -162,6 +212,15 @@ class InterfaceThermostatRuntime(Protocol):
     @property
     def valve_diagnostics(self) -> tuple[ValveDiagnosticState, ...]:
         """Return public requested and observed states for valve underlyings."""
+        ...
+
+    @property
+    def underlying_diagnostics(self) -> tuple[UnderlyingDiagnosticState, ...]:
+        """Return public facts about each underlying climate.
+
+        This view is read-only and holds no handle on the underlying objects of
+        the core. A thermostat without underlying climate returns an empty tuple.
+        """
         ...
 
     @property

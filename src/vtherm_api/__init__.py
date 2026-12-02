@@ -16,10 +16,27 @@ from .interfaces import (
     InterfaceThermostat,
     InterfaceThermostatRuntime,
     InterfaceTemperatureTimestampRuntime,
+    UnderlyingDiagnosticState,
     ValveDiagnosticState,
 )
 from .calibration_modifier import CalibrationOffsetRequest, InterfaceCalibrationOffsetModifier
 from .const import UNDERLYING_HOOK_TIMEOUT_SEC
+from .external_command import (
+    ExternalCommandInfo,
+    ExternalCommandKind,
+    ExternalCommandSource,
+    InterfaceExternalCommandHook,
+)
+from .external_demand import (
+    ExternalDemand,
+    ExternalDemandResult,
+    ExternalDemandStatus,
+    InterfaceExternalDemandRuntime,
+    InterfaceUnderlyingCommandSentHook,
+    UnderlyingCommandKind,
+    UnderlyingCommandOutcome,
+    UnderlyingCommandReport,
+)
 from .inhibition import InhibitionNotStartedError
 from .log_collector import (
     VThermLogEntry,
@@ -31,6 +48,7 @@ from .log_collector import (
 )
 from .plugin_climate import PluginClimate
 from .setpoint_modifier import InterfaceSetpointModifier
+from .timed_preset import InterfacePresetExpirationHold
 from .underlying_hooks import (
     InterfaceUnderlyingHvacModeHook,
     InterfaceUnderlyingPowerHook,
@@ -40,11 +58,16 @@ from .underlying_hooks import (
     ValveCommand,
     ValveCommandCause,
 )
+from .underlying_observation import (
+    InterfaceUnderlyingObservationHook,
+    UnderlyingObservation,
+    UnderlyingObservationKind,
+)
 from .ui_plugin import UiPlugin
 from .valve_write import InterfaceValveWriteHook, ValveWriteDecision, ValveWriteRequest
 from .vtherm_api import VThermAPI
 
-__version__ = "0.13.1"
+__version__ = "0.14.0"
 
 __all__ = [
     "AppliedCommandReceipt",
@@ -52,24 +75,41 @@ __all__ = [
     "CommandAlteration",
     "CommandReceiptCallback",
     "CommandReceiptKind",
+    "ExternalCommandInfo",
+    "ExternalCommandKind",
+    "ExternalCommandSource",
+    "ExternalDemand",
+    "ExternalDemandResult",
+    "ExternalDemandStatus",
     "InhibitionNotStartedError",
     "InterfaceCalibrationOffsetModifier",
     "InterfaceCommandReceiptScheduler",
     "InterfaceCycleScheduler",
+    "InterfaceExternalCommandHook",
+    "InterfaceExternalDemandRuntime",
     "InterfaceFeatureManager",
     "InterfaceFeatureManagerFactory",
+    "InterfacePresetExpirationHold",
     "InterfacePropAlgorithmFactory",
     "InterfacePropAlgorithmHandler",
     "InterfaceSetpointModifier",
     "InterfaceThermostat",
     "InterfaceThermostatRuntime",
     "InterfaceTemperatureTimestampRuntime",
+    "InterfaceUnderlyingCommandSentHook",
     "InterfaceUnderlyingHvacModeHook",
+    "InterfaceUnderlyingObservationHook",
     "InterfaceUnderlyingPowerHook",
     "InterfaceValveCommandHook",
     "InterfaceValveWriteHook",
     "PowerCommandKind",
     "UNDERLYING_HOOK_TIMEOUT_SEC",
+    "UnderlyingCommandKind",
+    "UnderlyingCommandOutcome",
+    "UnderlyingCommandReport",
+    "UnderlyingDiagnosticState",
+    "UnderlyingObservation",
+    "UnderlyingObservationKind",
     "UnderlyingPowerCommand",
     "ValveCommand",
     "ValveCommandCause",
