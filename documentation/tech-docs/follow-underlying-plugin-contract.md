@@ -343,6 +343,20 @@ reste dédié à la régulation de vanne.
 - Chaque contrat est testé avec un manager factice, et la surface publique est
   gelée dans `tests/test_backward_compatibility.py`.
 
+### Versionnement : 0.14.0 puis 1.0.0
+
+Cet ajout est livré en **version mineure `0.14.0`**, pas en `1.0.0`. Les quatre
+contrats sont des signatures validées par des doubles de test ; aucun
+consommateur réel ne les a encore exécutés. Les figer en `1.0.0` avant le
+câblage côté cœur et le fonctionnement de bout en bout du plugin reviendrait à
+graver une surface non éprouvée : une signature qui ne colle pas coûterait soit
+un `2.0.0` injustifié, soit une correction silencieuse sur une API majeure.
+
+Le passage en `1.0.0` est prévu **après** validation du plugin contre le cœur,
+avec le classifier `Development Status :: 5 - Production/Stable`. Il
+interviendra comme une release de stabilisation assumée, sans changement de
+contrat.
+
 ---
 
 ## 6. Écart de parité assumé sur le budget
