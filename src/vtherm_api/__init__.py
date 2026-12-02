@@ -72,7 +72,7 @@ from .underlying_observation import (
 from .valve_write import InterfaceValveWriteHook, ValveWriteDecision, ValveWriteRequest
 from .vtherm_api import VThermAPI
 
-__version__ = "0.14.0"
+__version__ = "0.14.1"
 
 __all__ = [
     "UNDERLYING_HOOK_TIMEOUT_SEC",

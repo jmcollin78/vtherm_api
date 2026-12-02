@@ -353,7 +353,7 @@ reste dédié à la régulation de vanne.
 
 ### Versionnement : 0.14.0 puis 1.0.0
 
-Cet ajout est livré en **version mineure `0.14.0`**, pas en `1.0.0`. Les quatre
+Cet ajout est livré en **version mineure `0.14.x`**, pas en `1.0.0`. Les quatre
 contrats sont des signatures validées par des doubles de test ; aucun
 consommateur réel ne les a encore exécutés. Les figer en `1.0.0` avant le
 câblage côté cœur et le fonctionnement de bout en bout du plugin reviendrait à
@@ -364,6 +364,14 @@ Le passage en `1.0.0` est prévu **après** validation du plugin contre le cœur
 avec le classifier `Development Status :: 5 - Production/Stable`. Il
 interviendra comme une release de stabilisation assumée, sans changement de
 contrat.
+
+**`0.14.1` corrige `0.14.0`.** La version `0.14.0` a été publiée sur PyPI avec
+les quatre extensions runtime ajoutées au protocole de base, ce qui cassait tout
+`isinstance(thermostat, InterfaceThermostatRuntime)` face à un cœur non encore
+migré. Le protocole de base est désormais inchangé et les membres vivent sur
+`InterfaceVariationRuntime` et `InterfaceUnderlyingDiagnosticsRuntime`. PyPI
+étant immuable, la correction impose `0.14.1` ; le tag `0.14.0` pointe sur un
+commit défectueux et ne doit plus servir de référence.
 
 ---
 
@@ -399,7 +407,7 @@ cœur sur ce point précis.
 | 3     | `external_command.py` : énumération, dataclass, protocole                                                                                                                                           |
 | 4     | `timed_preset.py` : protocole de hold                                                                                                                                                               |
 | 5     | `interfaces.py` : `UnderlyingDiagnosticState`, `InterfaceVariationRuntime`, `InterfaceUnderlyingDiagnosticsRuntime` — protocole de base inchangé |
-| 6     | `__init__.py` : exports et `__version__ = "0.14.0"`                                                                                                                                                 |
+| 6     | `__init__.py` : exports et `__version__ = "0.14.1"`
 | 7     | Tests : `test_underlying_observation.py`, `test_external_demand.py`, `test_external_command.py`, `test_timed_preset_hold.py` ; mise à jour de `test_backward_compatibility.py` et `test_package.py` |
 | 8     | Documentation : sections dans `documentation/en/api-reference.md`, liste des contrats dans `README.md`                                                                                              |
 
