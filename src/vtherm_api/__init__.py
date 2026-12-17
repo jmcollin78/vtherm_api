@@ -78,10 +78,14 @@ from .underlying_observation import (
     UnderlyingObservation,
     UnderlyingObservationKind,
 )
+from .underlying_target_modifier import (
+    InterfaceUnderlyingTargetModifier,
+    UnderlyingTargetRequest,
+)
 from .valve_write import InterfaceValveWriteHook, ValveWriteDecision, ValveWriteRequest
 from .vtherm_api import VThermAPI
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"
 
 __all__ = [
     "UNDERLYING_HOOK_TIMEOUT_SEC",
@@ -123,6 +127,7 @@ __all__ = [
     "InterfaceUnderlyingHvacModeHook",
     "InterfaceUnderlyingObservationHook",
     "InterfaceUnderlyingPowerHook",
+    "InterfaceUnderlyingTargetModifier",
     "InterfaceValveCommandHook",
     "InterfaceValveWriteHook",
     "InterfaceVariationRuntime",
@@ -136,6 +141,7 @@ __all__ = [
     "UnderlyingObservation",
     "UnderlyingObservationKind",
     "UnderlyingPowerCommand",
+    "UnderlyingTargetRequest",
     "VThermAPI",
     "VThermLogEntry",
     "VThermLogHandler",

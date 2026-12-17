@@ -43,6 +43,8 @@ def test_package_exports_algorithm_plugin_api() -> None:
     assert vtherm_api.ValveWriteDecision is not None
     assert vtherm_api.InterfaceCalibrationOffsetModifier is not None
     assert vtherm_api.CalibrationOffsetRequest is not None
+    assert vtherm_api.InterfaceUnderlyingTargetModifier is not None
+    assert vtherm_api.UnderlyingTargetRequest is not None
     assert vtherm_api.UNDERLYING_HOOK_TIMEOUT_SEC == 10
     assert vtherm_api.AppliedCommandReceipt is not None
     assert vtherm_api.CommandReceiptKind is not None

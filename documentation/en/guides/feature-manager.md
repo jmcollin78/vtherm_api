@@ -318,3 +318,22 @@ class CalibrationFeatureManager(MyFeatureManager):
 ```
 
 The core clamps the result to `min_offset..max_offset`, rounds it to `step` and writes it only if it differs from `current_offset`. See [Calibration offset modifier](../api-reference.md#calibration-offset-modifier) for the full contract.
+
+### Adjusting the target of each underlying climate
+
+An `over_climate` thermostat sends the regulated temperature to each underlying climate, plus the device temperature offset when it is configured. A feature manager can adjust the target of each underlying climate, for example to compensate a device which regulates above the target it receives, by implementing `InterfaceUnderlyingTargetModifier`:
+
+```python
+from vtherm_api import UnderlyingTargetRequest
+
+
+class DeviceBiasFeatureManager(MyFeatureManager):
+    def adjust_underlying_target(self, request: UnderlyingTargetRequest) -> float | None:
+        # The target of one device, after the device offset of the core.
+        # None keeps request.target
+        if request.climate_entity_id == "climate.biased_device":
+            return request.target - 1.0
+        return None
+```
+
+The core rounds the result to `regulation_step`, clamps it to the limits of the underlying and sends it if it differs enough from the last sent value. See [Underlying target modifier](../api-reference.md#underlying-target-modifier) for the full contract.

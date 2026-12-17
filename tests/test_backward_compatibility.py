@@ -483,3 +483,10 @@ def test_legacy_feature_manager_implements_no_calibration_modifier() -> None:
     assert isinstance(manager, InterfaceFeatureManager)
     assert not isinstance(manager, vtherm_api.InterfaceCalibrationOffsetModifier)
     assert not hasattr(manager, "adjust_calibration_offset")
+
+
+def test_legacy_feature_manager_implements_no_underlying_target_modifier() -> None:
+    manager = LegacyFeatureManager()
+    assert isinstance(manager, InterfaceFeatureManager)
+    assert not isinstance(manager, vtherm_api.InterfaceUnderlyingTargetModifier)
+    assert not hasattr(manager, "adjust_underlying_target")

@@ -920,6 +920,39 @@ Rules:
 - The core clamps the result to `min_offset..max_offset`, rounds it to `step`, and writes it only if it differs from `current_offset`.
 - An exception or an invalid value is logged, and the core goes on with the value it had before that manager.
 
+### Underlying target modifier
+
+Module `vtherm_api.underlying_target_modifier`, names re-exported from `vtherm_api`.
+
+An optional extension of the feature manager contract that lets a plugin adjust the target temperature an `over_climate` thermostat sends to each of its underlying climates, for example to compensate a bias of one device. The [regulated temperature modifier](#regulated-temperature-modifier) acts on the single regulated temperature, before the device temperature offset; this one acts after it, once per underlying climate. `InterfaceFeatureManager` is unchanged, and the core detects the capability with `hasattr(manager, "adjust_underlying_target")`.
+
+| Name                                | Kind             | Members                                                                       |
+| ----------------------------------- | ---------------- | ----------------------------------------------------------------------------- |
+| `InterfaceUnderlyingTargetModifier` | runtime protocol | `adjust_underlying_target(request: UnderlyingTargetRequest) -> float \| None` |
+| `UnderlyingTargetRequest`           | frozen dataclass | the target about to be sent to one underlying climate                         |
+
+`UnderlyingTargetRequest` fields, in order:
+
+| Field                   | Type            | Meaning                                                                                                       |
+| ----------------------- | --------------- | ------------------------------------------------------------------------------------------------------------- |
+| `climate_entity_id`     | `str`           | climate entity of the underlying                                                                              |
+| `target`                | `float`         | proposed target: the one of the core, or the one left by the previous manager                                 |
+| `requested_target`      | `float`         | target computed by the core: the regulated temperature plus the device temperature offset, not rounded        |
+| `regulated_temperature` | `float`         | regulated temperature of the thermostat, after the regulated temperature modifiers, without the device offset |
+| `local_temperature`     | `float \| None` | temperature read from the device, `None` when the device does not report one                                  |
+| `room_temperature`      | `float \| None` | temperature of the room, from the sensor of the VTherm, `None` when it is unknown                             |
+| `regulation_step`       | `float`         | step the core rounds the result to                                                                            |
+| `command_cause`         | `str \| None`   | cause of the command, the one given to the regulated temperature modifiers: `None` for a regular regulation   |
+
+Rules:
+
+- The core calls the method on a feature manager whose `is_configured` is `True`, in the order of the names of their factories (alphabetical), as returned by `get_feature_manager_factories()`.
+- The call is made by an `over_climate` thermostat in heat or cool mode each time it computes the regulated temperature, once for each initialized underlying climate: after the regulated temperature modifiers and the device temperature offset, and before the core rounds the result to `regulation_step`, clamps it to the limits of the underlying, filters a change smaller than the regulation delta and sends it. A change smaller than `regulation_step` is swallowed by the rounding.
+- The method is not called while the thermostat is stopped and only computes the regulation without sending it, nor outside heat and cool, where the core sends the target temperature of the thermostat as it is.
+- The method is a plain function, not a coroutine, and does no input or output.
+- The managers form a chain: each one receives in `target` the value left by the previous one; the first one receives the value of the core, which is also in `requested_target`. Returning `None` keeps the value.
+- An exception or an invalid value is logged, and the core goes on with the value it had before that manager.
+
 ---
 
 ## Underlying observation
